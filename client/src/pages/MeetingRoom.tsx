@@ -53,12 +53,45 @@ export default function MeetingRoom() {
       const newUserId = socket.id || `user-${Date.now()}`;
       setUserId(newUserId);
 
-      // Get local media stream
-      const stream = await webrtcService.getLocalStream(isAudioEnabled, isVideoEnabled);
+      // Get local media stream with fallback
+      let stream: MediaStream | null = null;
+      let audioEnabled = isAudioEnabled;
+      let videoEnabled = isVideoEnabled;
+
+      try {
+        stream = await webrtcService.getLocalStream(isAudioEnabled, isVideoEnabled);
+      } catch (error: any) {
+        console.error('Error accessing camera/microphone:', error);
+
+        // Try audio only as fallback
+        try {
+          stream = await webrtcService.getLocalStream(true, false);
+          videoEnabled = false;
+          alert('Camera access denied or unavailable. Joining with audio only. You can enable video later from the controls.');
+        } catch (audioError) {
+          alert('Failed to access microphone. Please check permissions and try again.');
+          navigate('/');
+          return;
+        }
+      }
+
       setLocalStream(stream);
 
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = stream;
+      }
+
+      // Listen for track additions to the stream
+      if (stream) {
+        stream.onaddtrack = (event) => {
+          console.log('Track added to stream:', event.track.kind);
+          if (localVideoRef.current && localVideoRef.current.srcObject === stream) {
+            // Refresh the video element
+            localVideoRef.current.srcObject = stream;
+          }
+          // Update participant stream
+          updateParticipant(newUserId, { stream });
+        };
       }
 
       // Add self as participant
@@ -66,8 +99,8 @@ export default function MeetingRoom() {
         id: newUserId,
         name: userName,
         stream: stream,
-        audioEnabled: isAudioEnabled,
-        videoEnabled: isVideoEnabled
+        audioEnabled: audioEnabled,
+        videoEnabled: videoEnabled
       });
 
       // Join meeting
@@ -75,8 +108,8 @@ export default function MeetingRoom() {
         meetingId,
         userId: newUserId,
         userName,
-        audioEnabled: isAudioEnabled,
-        videoEnabled: isVideoEnabled
+        audioEnabled: audioEnabled,
+        videoEnabled: videoEnabled
       });
 
       setupSocketListeners(socket, newUserId);
@@ -85,7 +118,7 @@ export default function MeetingRoom() {
 
     } catch (error) {
       console.error('Error initializing meeting:', error);
-      alert('Failed to access camera/microphone. Please check permissions.');
+      alert('Failed to join meeting. Please try again.');
       navigate('/');
     }
   };

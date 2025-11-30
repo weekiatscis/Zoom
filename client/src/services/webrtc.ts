@@ -141,12 +141,62 @@ class WebRTCService {
     }
   }
 
-  toggleVideo(enabled: boolean): void {
+  async toggleVideo(enabled: boolean): Promise<void> {
     if (this.localStream) {
-      this.localStream.getVideoTracks().forEach(track => {
-        track.enabled = enabled;
-      });
+      const videoTracks = this.localStream.getVideoTracks();
+
+      if (videoTracks.length > 0) {
+        // Video track exists, just enable/disable it
+        videoTracks.forEach(track => {
+          track.enabled = enabled;
+        });
+      } else if (enabled) {
+        // No video track exists but user wants to enable video
+        // Request camera access
+        try {
+          const videoStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30 }
+            }
+          });
+
+          const videoTrack = videoStream.getVideoTracks()[0];
+          if (videoTrack) {
+            this.localStream.addTrack(videoTrack);
+            // Add the new video track to all existing peer connections
+            this.addTrackToAllPeers(videoTrack);
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          throw error;
+        }
+      }
     }
+  }
+
+  hasVideoTrack(): boolean {
+    return this.localStream ? this.localStream.getVideoTracks().length > 0 : false;
+  }
+
+  addTrackToAllPeers(track: MediaStreamTrack): void {
+    if (!this.localStream) return;
+
+    this.peerConnections.forEach((peerConnection, userId) => {
+      // Check if this peer already has a sender for this track kind
+      const existingSender = peerConnection.getSenders().find(s => s.track?.kind === track.kind);
+
+      if (!existingSender) {
+        // Add the track if no sender exists for this kind
+        peerConnection.addTrack(track, this.localStream!);
+        console.log(`Added ${track.kind} track to peer ${userId}`);
+      } else if (!existingSender.track) {
+        // Replace if sender exists but has no track
+        existingSender.replaceTrack(track);
+        console.log(`Replaced ${track.kind} track for peer ${userId}`);
+      }
+    });
   }
 
   async replaceTrack(userId: string, newTrack: MediaStreamTrack): Promise<void> {

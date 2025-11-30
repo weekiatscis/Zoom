@@ -35,14 +35,20 @@ export default function MeetingControls({ onLeaveMeeting }: MeetingControlsProps
     });
   };
 
-  const handleToggleVideo = () => {
+  const handleToggleVideo = async () => {
     const newState = !isVideoEnabled;
-    toggleVideo();
-    webrtcService.toggleVideo(newState);
 
-    socketService.emit('media-state-changed', {
-      videoEnabled: newState
-    });
+    try {
+      await webrtcService.toggleVideo(newState);
+      toggleVideo();
+
+      socketService.emit('media-state-changed', {
+        videoEnabled: newState
+      });
+    } catch (error) {
+      console.error('Failed to toggle video:', error);
+      alert('Failed to access camera. Please check your camera permissions and make sure no other application is using it.');
+    }
   };
 
   const handleScreenShare = async () => {
