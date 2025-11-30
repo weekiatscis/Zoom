@@ -1,0 +1,89 @@
+.meeting-controls {
+  background: rgba(0, 0, 0, 0.9);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 15px 20px;
+}
+
+.controls-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: 20px;
+}
+
+.control-group {
+  display: flex;
+  gap: 12px;
+}
+
+.control-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 80px;
+}
+
+.control-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.control-btn.active {
+  background: #2D8CFF;
+}
+
+.control-btn.disabled {
+  background: #dc3545;
+}
+
+.control-btn.disabled:hover {
+  background: #c82333;
+}
+
+.control-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+.leave-btn {
+  background: #dc3545;
+  min-width: 100px;
+}
+
+.leave-btn:hover {
+  background: #c82333;
+}
+
+@media (max-width: 768px) {
+  .controls-container {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .control-btn {
+    min-width: 60px;
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+
+  .control-btn span {
+    display: none;
+  }
+
+  .control-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+}
